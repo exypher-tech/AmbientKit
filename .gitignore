@@ -1,0 +1,13 @@
+*.p12
+*.jks
+*.keystore
+*.pem
+deleteme*
+.env*
+.venv/
+__pycache__/
+dist/
+build/
+*.apk
+*.idsig
+*.zip
