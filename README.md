@@ -12,6 +12,12 @@ Turn an Android projector into ambient lighting for your Windows desktop. Pick a
 4. Install **AmbientKit-Client.apk** on your Android projector (Android 6 or newer). Open AmbientKit, connect both devices to the same home network and select the PC name with the remote or touch screen.
 5. Select the monitor on Windows and click **Start capture**. The projector stays black until the first frame. **Stop** clears the projection and releases capture. Press Back on Android to switch PCs. Closing the PC panel ends the server.
 
+## Use AmbientKit as the Android launcher (v1.1+)
+
+Install the client update over v1.0.0, open AmbientKit and choose **Home app**. Select **AmbientKit** as the default launcher. If Android shows a chooser when you press Home, select AmbientKit and choose **Always**. Some projector firmware locks the default launcher or uses its own startup screen.
+
+Home returns to the nearby PC list. Choose **Apps** to open another app or **Settings** for device settings. To restore your old launcher, open **Home app** and select it again. If the shortcut opens general settings, look under Apps → Default apps → Home app. The Windows server is unchanged.
+
 ## Adjust the light
 
 Start with 16x9 at 30 FPS. Try **Oval**, **95% mask size** and **45% edge feather** for a soft wash. Rectangle, Rounded, Oval, Circle and Diamond are available. Rectangle at 100% with zero feather restores the full viewport. Size changes the illuminated area. Feather fades the edges inward. Colour blur blends the grid independently. Brightness and saturation use 100% as neutral. Adjustments apply to all connected clients.

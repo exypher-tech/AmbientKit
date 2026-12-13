@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import sys
 import subprocess
 import tempfile
 import zipfile
@@ -40,6 +41,9 @@ with tempfile.TemporaryDirectory(dir=out) as directory:
     with zipfile.ZipFile(work/'base.apk', 'a') as package:
         package.write(work/'classes.dex', 'classes.dex')
     run(tools/'zipalign.exe', '-f', '4', work/'base.apk', work/'aligned.apk')
+    if sys.argv[1:] == ['--unsigned']:
+        shutil.copyfile(work/'aligned.apk', out/'AmbientKit-Client-unsigned.apk')
+        sys.exit(0)
     signer = [jdk/'java.exe', '-jar', tools/'lib/apksigner.jar']
     run(*signer, 'sign', '--ks', os.environ['AMBIENTKIT_KEY'], '--ks-type', 'PKCS12',
         '--ks-pass', 'file:'+os.environ['AMBIENTKIT_PASSWORD_FILE'],

@@ -1,6 +1,11 @@
 package tech.exypher.ambientkit;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.provider.Settings;
+import java.util.ArrayList;
 import android.os.Bundle;
 import android.net.nsd.*;
 import android.net.wifi.WifiManager;
@@ -25,6 +30,7 @@ public final class MainActivity extends Activity {
     private volatile Socket connection;
     private volatile Thread worker;
     private boolean visible;
+    private AlertDialog drawer;
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private TextView label(String text, int size, int color) {
@@ -53,12 +59,58 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart(); visible=true; browse("");
     }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if(drawer!=null) drawer.dismiss();
+        if(visible) browse("");
+    }
     @Override protected void onStop() {
         visible=false; reset(); super.onStop();
     }
     @Override public void onBackPressed() {
         if (display != null || search == null) browse("");
-        else finish();
+        else if(!getIntent().hasCategory(Intent.CATEGORY_HOME)) finish();
+    }
+
+    private void launch(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch(RuntimeException unavailable) {
+            if(Settings.ACTION_HOME_SETTINGS.equals(intent.getAction()))
+                launch(new Intent(Settings.ACTION_SETTINGS));
+            else Toast.makeText(this,"Unavailable on this device",Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void apps() {
+        LinkedHashMap<String,ResolveInfo> entries=new LinkedHashMap<>();
+        for(String category:new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER,Intent.CATEGORY_LAUNCHER}){
+            Intent query=new Intent(Intent.ACTION_MAIN).addCategory(category);
+            for(ResolveInfo item:getPackageManager().queryIntentActivities(query,0)){
+                String pkg=item.activityInfo.packageName;
+                if(!pkg.equals(getPackageName()) && !entries.containsKey(pkg)) entries.put(pkg,item);
+            }
+        }
+        ArrayList<ResolveInfo> items=new ArrayList<>(entries.values());
+        java.util.Collections.sort(items,new ResolveInfo.DisplayNameComparator(getPackageManager()));
+        CharSequence[] labels=new CharSequence[items.size()];
+        for(int i=0;i<labels.length;i++) labels[i]=items.get(i).loadLabel(getPackageManager());
+        drawer=new AlertDialog.Builder(this).setTitle("Apps")
+            .setItems(labels,(dialog,index) -> {
+                ResolveInfo selected=items.get(index);
+                launch(new Intent(Intent.ACTION_MAIN)
+                    .setClassName(selected.activityInfo.packageName,selected.activityInfo.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            }).setNegativeButton("Close",null).show();
+    }
+
+    private void shortcut(LinearLayout parent,String title,Runnable action) {
+        Button button=new Button(this);
+        button.setText(title);
+        button.setAllCaps(false);
+        button.setOnClickListener(v -> action.run());
+        parent.addView(button,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));
     }
 
     private synchronized void reset() {
@@ -86,6 +138,11 @@ public final class MainActivity extends Activity {
         panel.setPadding(dp(36),dp(28),dp(36),dp(28));
         scroll.addView(panel);
         panel.addView(label("AmbientKit",32,0xff78e4cd));
+        LinearLayout shortcuts=new LinearLayout(this);
+        shortcut(shortcuts,"Apps",this::apps);
+        shortcut(shortcuts,"Settings",() -> launch(new Intent(Settings.ACTION_SETTINGS)));
+        shortcut(shortcuts,"Home app",() -> launch(new Intent(Settings.ACTION_HOME_SETTINGS)));
+        panel.addView(shortcuts);
         panel.addView(label("Choose a nearby PC",22,Color.WHITE));
         status=label(message.isEmpty() ? "Looking for AmbientKit servers on this network…" : message,16,0xffabb6cd);
         panel.addView(status);
